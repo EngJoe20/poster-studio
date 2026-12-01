@@ -1,4 +1,3 @@
-
 name: Sync Personal and Organization
 
 on:
@@ -16,10 +15,10 @@ concurrency:
 
 jobs:
   sync:
-    # Ignore pushes created by this workflow to prevent sync loops.
+    # Ignore synchronization commits to prevent workflow loops.
     if: >-
       github.event_name == 'workflow_dispatch' ||
-      !contains(github.event.head_commit.message, '[repo-sync]')
+      !contains(github.event.head_commit.message || '', '[repo-sync]')
 
     runs-on: ubuntu-latest
 
@@ -36,7 +35,7 @@ jobs:
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
 
-      - name: Merge and synchronize repositories
+      - name: Synchronize repositories
         env:
           SYNC_TOKEN: ${{ secrets.SYNC_TOKEN }}
           CURRENT_REPOSITORY: ${{ github.repository }}
@@ -65,28 +64,42 @@ jobs:
           echo "Source: $CURRENT_REPOSITORY"
           echo "Target: $TARGET_REPOSITORY"
 
+          # Keep the target URL free of credentials.
           git remote add target \
-            "https://x-access-token:${SYNC_TOKEN}@github.com/${TARGET_REPOSITORY}.git"
+            "https://github.com/${TARGET_REPOSITORY}.git"
 
-          git remote set-url origin \
-            "https://x-access-token:${SYNC_TOKEN}@github.com/${CURRENT_REPOSITORY}.git"
+          # Prepare target authentication.
+          TARGET_AUTH="$(printf 'x-access-token:%s' "$SYNC_TOKEN" | base64 -w0)"
+          echo "::add-mask::$TARGET_AUTH"
 
+          # Use the PAT for target operations, overriding checkout's
+          # GITHUB_TOKEN extraheader for these requests only.
+          target_git() {
+            git \
+              -c http.https://github.com/.extraheader= \
+              -c "http.https://github.com/.extraheader=AUTHORIZATION: basic ${TARGET_AUTH}" \
+              "$@"
+          }
+
+          # Fetch both sides.
           git fetch origin main
-          git fetch target main
+          target_git fetch target main
 
+          # Start from the latest source branch.
           git switch -C main origin/main
 
-          # Merge all target commits. A real conflict stops the workflow.
-          git merge --no-edit --no-ff \
+          # Merge only when needed:
+          # - Fast-forward if target is ahead.
+          # - Create a merge commit if histories diverged.
+          # - Do nothing if already synchronized.
+          # A real conflict stops the workflow safely.
+          git merge --no-edit \
             -m "chore: synchronize repositories [repo-sync]" \
             target/main
 
-          # Always create a marker commit, even if no merge was needed.
-          git commit --allow-empty \
-            -m "chore: synchronize repositories [repo-sync]"
-
-          # Update the source and then the target.
+          # Push source using the checkout GITHUB_TOKEN.
+          # Push target using the PAT.
           git push origin HEAD:main
-          git push target HEAD:main
+          target_git push target HEAD:main
 
           echo "Synchronization completed successfully."
