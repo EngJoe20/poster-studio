@@ -83,7 +83,7 @@ jobs:
 
           # Fetch both sides.
           git fetch origin main
-          target_git fetch target main
+          target_git fetch target +refs/heads/main:refs/remotes/target/main
 
           # Start from the latest source branch.
           git switch -C main origin/main
