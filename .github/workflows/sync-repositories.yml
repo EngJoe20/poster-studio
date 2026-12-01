@@ -68,6 +68,9 @@ jobs:
           git remote add target \
             "https://x-access-token:${SYNC_TOKEN}@github.com/${TARGET_REPOSITORY}.git"
 
+          git remote set-url origin \
+            "https://x-access-token:${SYNC_TOKEN}@github.com/${CURRENT_REPOSITORY}.git"
+
           git fetch origin main
           git fetch target main
 
