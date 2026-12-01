@@ -1,0 +1,17 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="220" viewBox="0 0 1200 220" role="img" aria-label="Workflow: Pick template, edit, preview, export">
+  <style>
+    .f{font-family:'Segoe UI',Cairo,Arial,sans-serif}
+    .node{animation:pop 4s ease-in-out infinite}
+    .n2{animation-delay:.5s}.n3{animation-delay:1s}.n4{animation-delay:1.5s}
+    @keyframes pop{0%,100%{transform:scale(1)}8%{transform:scale(1.07)}16%{transform:scale(1)}}
+    .flow{stroke-dasharray:10 10;animation:dash 1s linear infinite}
+    @keyframes dash{to{stroke-dashoffset:-20}}
+  </style>
+  <g class="f" text-anchor="middle">
+    <path class="flow" d="M250 100H330M550 100H630M850 100H930" stroke="#035398" stroke-width="4" fill="none" stroke-linecap="round"/>
+    <g class="node" style="transform-origin:140px 100px"><circle cx="140" cy="100" r="64" fill="#035398"/><text x="140" y="112" font-size="34" fill="#fff">1</text><text x="140" y="196" font-size="20" font-weight="700" fill="#035398">Pick a template</text></g>
+    <g class="node n2" style="transform-origin:440px 100px"><circle cx="440" cy="100" r="64" fill="#fed809"/><text x="440" y="112" font-size="34" fill="#343434">2</text><text x="440" y="196" font-size="20" font-weight="700" fill="#035398">Edit text &amp; icons</text></g>
+    <g class="node n3" style="transform-origin:740px 100px"><circle cx="740" cy="100" r="64" fill="#035398"/><text x="740" y="112" font-size="34" fill="#fff">3</text><text x="740" y="196" font-size="20" font-weight="700" fill="#035398">Live animated preview</text></g>
+    <g class="node n4" style="transform-origin:1040px 100px"><circle cx="1040" cy="100" r="64" fill="#fed809"/><text x="1040" y="112" font-size="34" fill="#343434">4</text><text x="1040" y="196" font-size="20" font-weight="700" fill="#035398">Export PNG / video</text></g>
+  </g>
+</svg>
