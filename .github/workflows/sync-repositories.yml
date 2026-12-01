@@ -1,0 +1,89 @@
+
+name: Sync Personal and Organization
+
+on:
+  push:
+    branches:
+      - main
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: poster-studio-main-sync
+  cancel-in-progress: false
+
+jobs:
+  sync:
+    # Ignore pushes created by this workflow to prevent sync loops.
+    if: >-
+      github.event_name == 'workflow_dispatch' ||
+      !contains(github.event.head_commit.message, '[repo-sync]')
+
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+        with:
+          ref: main
+          fetch-depth: 0
+          persist-credentials: true
+
+      - name: Configure Git
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+
+      - name: Merge and synchronize repositories
+        env:
+          SYNC_TOKEN: ${{ secrets.SYNC_TOKEN }}
+          CURRENT_REPOSITORY: ${{ github.repository }}
+        shell: bash
+        run: |
+          set -euo pipefail
+
+          if [[ -z "$SYNC_TOKEN" ]]; then
+            echo "::error::SYNC_TOKEN secret is missing."
+            exit 1
+          fi
+
+          case "$CURRENT_REPOSITORY" in
+            EngJoe20/poster-studio)
+              TARGET_REPOSITORY="helwan-eng-union/poster-studio"
+              ;;
+            helwan-eng-union/poster-studio)
+              TARGET_REPOSITORY="EngJoe20/poster-studio"
+              ;;
+            *)
+              echo "::error::Unknown repository: $CURRENT_REPOSITORY"
+              exit 1
+              ;;
+          esac
+
+          echo "Source: $CURRENT_REPOSITORY"
+          echo "Target: $TARGET_REPOSITORY"
+
+          git remote add target \
+            "https://x-access-token:${SYNC_TOKEN}@github.com/${TARGET_REPOSITORY}.git"
+
+          git fetch origin main
+          git fetch target main
+
+          git switch -C main origin/main
+
+          # Merge all target commits. A real conflict stops the workflow.
+          git merge --no-edit --no-ff \
+            -m "chore: synchronize repositories [repo-sync]" \
+            target/main
+
+          # Always create a marker commit, even if no merge was needed.
+          git commit --allow-empty \
+            -m "chore: synchronize repositories [repo-sync]"
+
+          # Update the source and then the target.
+          git push origin HEAD:main
+          git push target HEAD:main
+
+          echo "Synchronization completed successfully."
